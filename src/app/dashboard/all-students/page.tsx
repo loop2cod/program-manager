@@ -185,43 +185,64 @@ export default function AllStudentsPage() {
 
   const hasActiveFilters = selectedSection !== 'all' || searchQuery.trim() !== ''
 
-  // Excel download function
+  // Excel download function - grouped per student, similar to All Program Winners
   const downloadExcel = () => {
     try {
-      // Flatten data for Excel export
-      const excelData = filteredStudents.flatMap(student =>
-        student.programs.map(program => ({
+      const excelData = filteredStudents.map((student, index) => {
+        // Build arrays for joined fields
+        const programNames = student.programs.map(p => p.program_name)
+        const placements = student.programs.map(p => p.placement || 'Not Assigned')
+        const prizesWon = student.programs
+          .filter(p => p.prize_name)
+          .map(p => String(p.prize_name))
+        const prizeCategories = student.programs
+          .filter(p => p.prize_category)
+          .map(p => String(p.prize_category))
+        
+        // Determine best placement (lowest placement_order if available)
+        const bestPlacementProgram = student.programs.reduce((best, current) => {
+          const bestOrder = typeof best?.placement_order === 'number' ? best.placement_order : Number.POSITIVE_INFINITY
+          const currOrder = typeof current.placement_order === 'number' ? current.placement_order : Number.POSITIVE_INFINITY
+          return currOrder < bestOrder ? current : best
+        }, student.programs[0])
+        const bestPlacement = bestPlacementProgram && typeof bestPlacementProgram.placement_order === 'number'
+          ? (bestPlacementProgram.placement || '-')
+          : '-'
+        
+        return {
+          'Rank': index + 1,
           'Student Name': student.student_name,
           'Chest No': student.chest_no,
-          'Program': program.program_name,
-          'Section': program.section_name,
-          'Section Code': program.section_code,
-          'Placement': program.placement || 'Not Assigned',
-          'Prize Name': program.prize_name || 'No Prize',
-          'Prize Category': program.prize_category || '-',
-          'Prize Value': program.prize_average_value ? `$${program.prize_average_value}` : '-',
-          'Registration Date': program.created_at 
-            ? new Date(program.created_at).toLocaleDateString() 
-            : '-'
-        }))
-      )
+          'Total Programs': student.total_programs,
+          'Total Prizes': student.total_prizes,
+          'Sections': student.sections.join(', '),
+          'Programs Participated': programNames.join(', '),
+          'Placements': placements.join(', '),
+          'Prizes Won': prizesWon.length > 0 ? prizesWon.join(', ') : 'No prizes',
+          'Prize Categories': prizeCategories.length > 0 ? prizeCategories.join(', ') : '-',
+          'Best Placement': bestPlacement,
+          'Performance Summary': `${student.total_prizes} prizes from ${student.total_programs} programs across ${student.sections.length} sections`
+        }
+      })
 
       // Create workbook and worksheet
       const wb = XLSX.utils.book_new()
       const ws = XLSX.utils.json_to_sheet(excelData)
 
-      // Set column widths
+      // Set column widths (aligned with All Program Winners)
       const colWidths = [
+        { wch: 8 },  // Rank
         { wch: 20 }, // Student Name
         { wch: 12 }, // Chest No
-        { wch: 25 }, // Program
-        { wch: 15 }, // Section
-        { wch: 8 },  // Section Code
-        { wch: 15 }, // Placement
-        { wch: 20 }, // Prize Name
-        { wch: 15 }, // Prize Category
-        { wch: 12 }, // Prize Value
-        { wch: 15 }  // Registration Date
+        { wch: 12 }, // Total Programs
+        { wch: 12 }, // Total Prizes
+        { wch: 15 }, // Sections
+        { wch: 40 }, // Programs Participated
+        { wch: 25 }, // Placements
+        { wch: 40 }, // Prizes Won
+        { wch: 25 }, // Prize Categories
+        { wch: 15 }, // Best Placement
+        { wch: 50 }  // Performance Summary
       ]
       ws['!cols'] = colWidths
 

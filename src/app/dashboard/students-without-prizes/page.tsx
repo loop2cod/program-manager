@@ -157,37 +157,42 @@ export default function StudentsWithoutPrizesPage() {
 
   const hasActiveFilters = selectedSection !== 'all' || searchQuery.trim() !== ''
 
-  // Excel download function
+  // Excel download function - similar columns/structure to All Program Winners
   const downloadExcel = () => {
     try {
-      // Create grouped data for Excel export
       const excelData = filteredRecords.map((record, index) => ({
         'Rank': index + 1,
         'Student Name': record.student_name,
         'Chest No': record.student_chest_no,
         'Total Programs': record.total_programs,
+        'Total Prizes': 0,
         'Sections': record.sections.join(', '),
-        'Programs': record.programs.map(p => p.program_name).join(', '),
-        'Section Details': record.programs.map(p => `${p.section_code}: ${p.program_name}`).join('; '),
-        'Status': 'No prizes won',
-        'Note': `Participated in ${record.total_programs} programs across ${record.sections.length} sections but did not win any prizes`
+        'Programs Participated': record.programs.map(p => p.program_name).join(', '),
+        'Placements': '-',
+        'Prizes Won': 'No prizes',
+        'Prize Categories': '-',
+        'Best Placement': '-',
+        'Performance Summary': `0 prizes from ${record.total_programs} programs across ${record.sections.length} sections`
       }))
 
       // Create workbook and worksheet
       const wb = XLSX.utils.book_new()
       const ws = XLSX.utils.json_to_sheet(excelData)
 
-      // Set column widths
+      // Set column widths (aligned with All Program Winners)
       const colWidths = [
         { wch: 8 },  // Rank
         { wch: 20 }, // Student Name
         { wch: 12 }, // Chest No
         { wch: 12 }, // Total Programs
+        { wch: 12 }, // Total Prizes
         { wch: 15 }, // Sections
-        { wch: 40 }, // Programs
-        { wch: 50 }, // Section Details
-        { wch: 15 }, // Status
-        { wch: 60 }  // Note
+        { wch: 40 }, // Programs Participated
+        { wch: 25 }, // Placements
+        { wch: 40 }, // Prizes Won
+        { wch: 25 }, // Prize Categories
+        { wch: 15 }, // Best Placement
+        { wch: 50 }  // Performance Summary
       ]
       ws['!cols'] = colWidths
 
